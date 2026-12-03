@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Orbit Trade — Deriv Third-Party Trading Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body id="top">
+  <div class="hazard" aria-hidden="true"></div>
+
+  <div class="app app--head">
+    <!-- Top Navigation Bar -->
+    <header class="top">
+      <div class="brand">
+        <div class="logo">◈</div>
+        <div>
+          <div class="brand-title">Orbit Trade <span class="chip">DERIV WS v3</span></div>
+          <div class="sub">Third-party Deriv trading terminal &amp; automated strategy runner</div>
+        </div>
+      </div>
+      <div class="righthead">
+        <span class="pill">ENV <b id="envBadge" class="good">PUBLIC</b></span>
+        <span class="pill mono">PING <span id="pingVal">—</span></span>
+        <span class="pill"><i class="dot warn" id="dot"></i><span id="connLabel">Connecting…</span></span>
+        <button class="btn-primary" id="connectBtn">Connect / Authorize</button>
+      </div>
+    </header>
+  </div>
+
+    <div class="marquee" aria-label="System status ticker">
+      <div class="marquee__track">
+        <span>CLASSIFIED // EYES ONLY &nbsp;·&nbsp; <b>ORBIT TRADE</b> // DERIV SYNTHETIC INDICES &nbsp;·&nbsp; LIVE TICK FEED // CAM 03 &nbsp;·&nbsp; ACCESS GRANTED // WELCOME, OPERATOR &nbsp;·&nbsp; CASE FILE #0001 &nbsp;·&nbsp; DEMO FIRST, ALWAYS &nbsp;·&nbsp;</span>
+        <span aria-hidden="true">CLASSIFIED // EYES ONLY &nbsp;·&nbsp; <b>ORBIT TRADE</b> // DERIV SYNTHETIC INDICES &nbsp;·&nbsp; LIVE TICK FEED // CAM 03 &nbsp;·&nbsp; ACCESS GRANTED // WELCOME, OPERATOR &nbsp;·&nbsp; CASE FILE #0001 &nbsp;·&nbsp; DEMO FIRST, ALWAYS &nbsp;·&nbsp;</span>
+      </div>
+    </div>
+
+    <main class="app">
+    <nav class="subnav" aria-label="Dashboard sections">
+      <span class="subnav__label">Index</span>
+      <a class="subnav__link is-active" href="#sec-market">01 · Market</a>
+      <a class="subnav__link" href="#sec-analytics">02 · Digits</a>
+      <a class="subnav__link" href="#sec-scanner">03 · Scanner</a>
+      <a class="subnav__link" href="#sec-ledger">04 · Ledger</a>
+      <a class="subnav__link" href="#sec-ticket">05 · Ticket</a>
+      <a class="subnav__link" href="#sec-bot">06 · Auto-Bot</a>
+      <a class="subnav__link" href="#sec-account">07 · Account</a>
+      <a class="subnav__top" href="#top">Top ↑</a>
+    </nav>
+
+    <section class="vitals" aria-label="Session vitals">
+      <div class="vital"><span class="vital-k">Market</span><b id="vMarket">—</b></div>
+      <div class="vital"><span class="vital-k">Last</span><b id="vLast">—</b></div>
+      <div class="vital"><span class="vital-k">60-Tick Move</span><b id="vMove">—</b></div>
+      <div class="vital"><span class="vital-k">High</span><b id="vHigh">—</b></div>
+      <div class="vital"><span class="vital-k">Low</span><b id="vLow">—</b></div>
+      <div class="vital"><span class="vital-k">Ticks Seen</span><b id="vTicks">0</b></div>
+      <div class="vital"><span class="vital-k">Open</span><b id="vOpen">0</b></div>
+      <div class="vital"><span class="vital-k">Hot Digit</span><b id="vHot">—</b></div>
+      <div class="vital"><span class="vital-k">Parity Edge</span><b id="vEdge">—</b></div>
+    </section>
+
+    <div class="grid">
+      <!-- Left Column: Market Chart, Digit Analytics, Trade History -->
+      <section>
+        <div class="card" id="sec-market" data-mview="trade">
+          <div class="cardhead">
+            <div>
+              <div class="eyebrow">Live Deriv Tick Stream</div>
+              <div class="title">
+                <select id="market" class="market-select-inline" aria-label="Market">
+                  <option value="1HZ10V">Volatility 10 (1s) Index</option>
+                  <option value="1HZ25V">Volatility 25 (1s) Index</option>
+                  <option value="1HZ50V">Volatility 50 (1s) Index</option>
+                  <option value="1HZ75V">Volatility 75 (1s) Index</option>
+                  <option value="1HZ100V">Volatility 100 (1s) Index</option>
+                  <option value="R_10">Volatility 10 Index</option>
+                  <option value="R_25">Volatility 25 Index</option>
+                  <option value="R_50">Volatility 50 Index</option>
+                  <option value="R_75">Volatility 75 Index</option>
+                  <option value="R_100">Volatility 100 Index</option>
+                </select>
+                <span class="chip" id="marketChip">1HZ10V</span>
+              </div>
+            </div>
+            <div class="pill"><i class="dot off" id="tickDot"></i> Ticks <span id="tickStatus" class="muted">connecting</span></div>
+          </div>
+
+          <div class="chart-wrap">
+            <div class="chart-hud-left">
+              <div class="eyebrow">Last 60 Ticks</div>
+              <div class="muted mono" style="font-size:11px;margin-top:3px" id="rangeLabel">Range: —</div>
+            </div>
+            <div class="chart-hud-right">
+              <div class="quote-big" id="quote">—</div>
+              <div class="quote-delta muted" id="quoteDelta">Waiting for tick…</div>
+            </div>
+            <svg id="chartSvg" viewBox="0 0 900 255" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#e8e5dd" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#e8e5dd" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path d="M0 205H900M0 142H900M0 78H900" stroke="rgba(232,229,221,0.08)" stroke-dasharray="3 6" />
+              <path id="chartArea" d="" fill="url(#areaFill)" />
+              <path id="chartLine" d="" fill="none" stroke="#e8e5dd" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+              <circle id="chartHead" cx="-10" cy="-10" r="4" fill="#ff3b21" stroke="#0a0a0b" stroke-width="2" />
+            </svg>
+          </div>
+
+          <div class="digit-tape">
+            <span class="tape-label">RECENT DIGITS</span>
+            <div id="digitTape" style="display:flex;gap:6px;align-items:center"></div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><small>Session P/L</small><strong class="good" id="pnl">$0.00</strong></div>
+            <div class="stat"><small>Win Rate</small><strong id="winRate">0%</strong></div>
+            <div class="stat"><small>Won / Lost</small><strong><span id="won" class="good">0</span> / <span id="lost" class="bad">0</span></strong></div>
+            <div class="stat"><small>Total Trades</small><strong id="trades">0</strong></div>
+          </div>
+        </div>
+
+        <!-- Digit Distribution (0-9) -->
+        <div class="card section" id="sec-analytics" data-mview="scan">
+          <div class="cardhead">
+            <div>
+              <div class="eyebrow">Digit Analytics · Last 60 Ticks</div>
+              <div class="title">Last-Digit Frequency (0–9) &amp; Parity</div>
+            </div>
+            <span class="chip" id="streakChip">Streak: —</span>
+          </div>
+          <div class="dist-grid" id="distGrid"></div>
+          <div class="parity-bar">
+            <span class="mono" style="color:var(--bone)" id="evenPct">EVEN 50%</span>
+            <div class="parity-track"><div class="parity-even" id="parityFill" style="width:50%"></div></div>
+            <span class="mono" style="color:var(--warn)" id="oddPct">ODD 50%</span>
+          </div>
+        </div>
+
+        <!-- Multi-Market Trade Scanner -->
+        <div class="card section" id="sec-scanner" data-mview="scan">
+          <div class="cardhead">
+            <div>
+              <div class="eyebrow">Multi-Market Scanner · 100 Ticks / Symbol</div>
+              <div class="title">Best Trade Opportunities <span class="chip" id="scanStatus">Ready</span></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer">
+                <input type="checkbox" id="hideHighRiskChk" checked /> Safe Setups Only
+              </label>
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer">
+                <input type="checkbox" id="autoScanChk" /> Auto (20s)
+              </label>
+              <button id="scanBtn" type="button" class="btn-primary">⚡ Scan All Markets</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Market</th>
+                  <th>Setup</th>
+                  <th>100-Tick Rate</th>
+                  <th>Signal</th>
+                  <th>Score</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="scanBody">
+                <tr><td colspan="6" class="muted" style="text-align:center;padding:16px">Click <b>Scan All Markets</b> to rank live setups across 10 Volatility Indices.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Trade History & CSV Export -->
+        <div class="card section" id="sec-ledger" data-mview="account">
+          <div class="cardhead">
+            <div>
+              <div class="eyebrow">Execution Ledger</div>
+              <div class="title">Live Contracts &amp; Trade History</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button id="exportCsvBtn" type="button">⬇ Export CSV</button>
+              <button id="resetSessionBtn" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Market</th>
+                  <th>Contract</th>
+                  <th>Stake</th>
+                  <th>Exit Spot</th>
+                  <th>P/L</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="tradeBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Manual Ticket, Auto-Bot, Account & Journal -->
+      <aside class="side">
+        <!-- Manual 1-Click Trade Ticket -->
+        <div class="card" id="sec-ticket" data-mview="trade">
+          <div class="cardhead">
+            <div>
+              <div class="eyebrow">Manual Execution</div>
+              <div class="title">1-Click Trade Ticket</div>
+            </div>
+            <span class="chip">LIVE</span>
+          </div>
+
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-tab="evenodd">Even / Odd</button>
+            <button type="button" class="tab-btn" data-tab="matchesdiffers">Match / Differ</button>
+            <button type="button" class="tab-btn" data-tab="overunder">Over / Under</button>
+            <button type="button" class="tab-btn" data-tab="risefall">Rise / Fall</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field"><label>Stake (USD)</label><input id="manStake" type="number" min="0.35" step="0.01" value="1.00" /></div>
+            <div class="field" id="barrierField" style="display:none"><label>Digit / Barrier (0–9)</label><input id="manBarrier" type="number" min="0" max="9" step="1" value="0" /></div>
+            <div class="field"><label>Duration</label><input id="manDur" type="number" min="1" step="1" value="1" /></div>
+            <div class="field">
+              <label>Unit</label>
+              <select id="manUnit">
+                <option value="t">Ticks</option>
+                <option value="s">Seconds</option>
+                <option value="m">Minutes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="proposal-strip">
+            <div class="prop-box"><div class="muted">Side A Payout</div><div class="prop-val good" id="propA">—</div></div>
+            <div class="prop-box"><div class="muted">Side B Payout</div><div class="prop-val warn" id="propB">—</div></div>
+          </div>
+
+          <div class="buy-pair">
+            <button type="button" class="btn-buy-a" id="buyBtnA">Buy EVEN</button>
+            <button type="button" class="btn-buy-b" id="buyBtnB">Buy ODD</button>
+          </div>
+        </div>
+
+        <!-- Automated Strategy Runner -->
+        <div class="card" id="sec-bot" data-mview="bot">
+          <div class="cardhead">
+            <div>
+              <div class="eyebrow">Automated Strategy Runner</div>
+              <div class="title">Auto-Bot</div>
+            </div>
+            <span id="botStatus" class="pill">Idle</span>
+          </div>
+
+          <div class="field" style="margin-bottom:10px">
+            <label>Strategy</label>
+            <select id="botStrategy">
+              <option value="even_odd">Even / Odd Streak Reversal</option>
+              <option value="differs_triple">Differs (Triple-Repeat)</option>
+              <option value="matches_absent">Matches (Absent Digit)</option>
+              <option value="over_under">Over / Under Digit</option>
+            </select>
+          </div>
+
+          <div class="form-grid">
+            <div class="field"><label>Initial Stake ($)</label><input id="botStake" type="number" min="0.35" step="0.01" value="1.00" /></div>
+            <div class="field"><label>Martingale (×)</label><input id="botMult" type="number" min="1.05" step="0.05" value="2.15" /></div>
+            <div class="field"><label>Max Losses</label><input id="botMaxLoss" type="number" min="1" step="1" value="3" /></div>
+            <div class="field"><label>Max Stake ($)</label><input id="botMaxStake" type="number" min="0.35" step="0.5" value="10.00" /></div>
+            <div class="field"><label>Take Profit ($)</label><input id="botTP" type="number" min="0.35" step="0.5" value="5.00" /></div>
+            <div class="field"><label>Stop Loss ($)</label><input id="botSL" type="number" min="0.5" step="0.5" value="10.00" /></div>
+            <div class="field" id="botParamField"><label id="botParamLabel">Consecutive streak</label><input id="botParam" type="number" min="2" max="40" step="1" value="4" /></div>
+            <div class="field" id="botBarrierField" style="display:none"><label>Target Digit (0–9)</label><input id="botBarrier" type="number" min="0" max="9" step="1" value="0" /></div>
+          </div>
+
+          <div class="real-guard" id="realGuardBox">
+            <input type="checkbox" id="confirmReal" />
+            <label for="confirmReal"><b>Real Account:</b> Confirm live trading with real funds</label>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin-top:10px;cursor:pointer">
+            <input type="checkbox" id="autoRotateChk" /> Auto-Rotate to Best Safe Setup after each cycle
+          </label>
+
+          <div class="actions">
+            <button type="button" class="btnrun" id="runBtn">▶ Start Bot</button>
+            <button type="button" class="btnstop" id="stopBtn">■ Stop</button>
+          </div>
+
+          <div class="kv-list">
+            <div class="row"><span class="muted">Next Stake</span><b class="mono" id="botNextStake">$1.00</b></div>
+            <div class="row"><span class="muted">Loss Streak</span><span class="mono muted" id="botLossCount">0/3</span></div>
+          </div>
+        </div>
+
+        <!-- Account & Journal -->
+        <div class="card" id="sec-account" data-mview="account">
+          <div class="cardhead">
+            <div>
+              <div class="eyebrow">Account &amp; API</div>
+              <div class="title">Session &amp; Journal</div>
+            </div>
+            <span class="chip" id="acctType">Public Feed</span>
+          </div>
+
+          <div class="kv-list" style="margin-top:0;margin-bottom:12px">
+            <div class="row"><span class="muted">Balance</span><b class="mono" id="balance">—</b></div>
+            <div class="row"><span class="muted">Login ID</span><span class="mono muted" id="loginId">—</span></div>
+            <div class="row" id="acctSwitcherWrap" style="display:none">
+              <span class="muted">Switch Account</span>
+              <select id="acctSwitcher" class="market-select-inline"></select>
+            </div>
+          </div>
+
+          <div class="field" id="acctIdRow" style="margin-bottom:8px">
+            <label>Account ID (for Options API v1)</label>
+            <input type="text" id="accountIdInput" placeholder="e.g. VRTC123456 or CR123456" />
+          </div>
+
+          <div class="tokenbox">
+            <input type="password" id="token" placeholder="Paste Deriv API token (Trade scope)" />
+            <button type="button" id="authBtn">Authorize</button>
+          </div>
+
+          <div class="journal" id="journal" style="margin-top:12px"></div>
+          <div class="notice">Tokens stay in memory for this tab only. Test on <b>Demo</b> before enabling Real-account trading.</div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="foot">Orbit Trade — Independent third-party Deriv API v3 client. Trading synthetic indices carries risk; always start on Demo.</div>
+    </main>
+
+    <div class="marquee marquee--alert" aria-label="Risk warning">
+      <div class="marquee__track">
+        <span>restricted system // authorized operators only &nbsp;·&nbsp; synthetic indices carry risk of total loss &nbsp;·&nbsp; no strategy guarantees profit &nbsp;·&nbsp; always verify on demo &nbsp;·&nbsp;</span>
+        <span aria-hidden="true">restricted system // authorized operators only &nbsp;·&nbsp; synthetic indices carry risk of total loss &nbsp;·&nbsp; no strategy guarantees profit &nbsp;·&nbsp; always verify on demo &nbsp;·&nbsp;</span>
+      </div>
+    </div>
+
+  <!-- Connection / OAuth Settings Modal -->
+  <div class="modal" id="modal">
+    <div class="modalbox">
+      <button type="button" class="close" onclick="document.getElementById('modal').style.display='none'">✕</button>
+      <h3>Connect Your Deriv Account</h3>
+      <p><b>Option 1 — API Token (Instant):</b> Create a token at <code>app.deriv.com/account/api-token</code> with <b>Read</b> + <b>Trade</b> scopes, paste it in the Account panel, and click <b>Authorize</b>.</p>
+      <p><b>Option 2 — Deriv OAuth:</b> Enter your registered Deriv <code>App ID</code> (configured with this site's HTTPS redirect URL) and sign in via Deriv OAuth.</p>
+      <div class="field" style="margin-bottom:10px">
+        <label>API Endpoint</label>
+        <select id="apiModeSelect">
+          <option value="options_v1">Deriv Options API v1 (api.derivws.com — Recommended)</option>
+          <option value="legacy_v3">Legacy WebSocket v3 (ws.derivws.com)</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Deriv App ID</label>
+        <div style="display:flex;gap:8px">
+          <input id="appIdInput" type="text" value="1089" />
+          <button type="button" id="saveAppIdBtn">Save</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn-primary" id="oauthBtn" style="flex:1">Sign in with Deriv OAuth</button>
+        <button type="button" onclick="document.getElementById('modal').style.display='none'">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+    <button type="button" class="mobile-nav__btn is-active" data-mview="trade">
+      <span class="mobile-nav__num">01</span>
+      <span>Trade</span>
+    </button>
+    <button type="button" class="mobile-nav__btn" data-mview="scan">
+      <span class="mobile-nav__num">02</span>
+      <span>Scanner</span>
+    </button>
+    <button type="button" class="mobile-nav__btn" data-mview="bot">
+      <span class="mobile-nav__num">03</span>
+      <span>Auto-Bot</span>
+    </button>
+    <button type="button" class="mobile-nav__btn" data-mview="account">
+      <span class="mobile-nav__num">04</span>
+      <span>Account</span>
+    </button>
+  </nav>
+
+  <script defer src="js/deriv-ws.js"></script>
+  <script defer src="js/strategies.js"></script>
+  <script defer src="js/scanner.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

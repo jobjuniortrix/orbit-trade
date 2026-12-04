@@ -159,7 +159,25 @@
     $('winRate').textContent = `${wr}%`;
   }
 
+  function syncMobileQuote() {
+    const sel = $('mobileMarket');
+    if (sel && sel.value !== $('market').value) sel.value = $('market').value;
+    $('mQuoteDot').className = prices.length ? 'dot' : 'dot warn';
+    if (!prices.length) {
+      $('mQuotePrice').textContent = '—';
+      $('mQuoteDelta').textContent = 'waiting for tick…';
+      $('mQuoteDelta').className = 'm-quote__delta muted';
+      return;
+    }
+    const last = prices[prices.length - 1];
+    const diff = last - prices[0];
+    $('mQuotePrice').textContent = last.toFixed(pipSize);
+    $('mQuoteDelta').textContent = `${diff >= 0 ? '▲ +' : '▼ '}${diff.toFixed(pipSize)} · ${ticksReceived} ticks`;
+    $('mQuoteDelta').className = `m-quote__delta ${diff >= 0 ? 'good' : 'bad'}`;
+  }
+
   function renderVitals() {
+    syncMobileQuote();
     $('vMarket').textContent = $('market').value;
     $('vTicks').textContent = ticksReceived.toLocaleString();
     $('vOpen').textContent = String(openContracts.size);
@@ -211,12 +229,12 @@
     openContracts.forEach((c) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td>${c.symbol}</td>
-        <td><span class="chip">${c.contract_type}</span></td>
-        <td>$${Number(c.buy_price).toFixed(2)}</td>
-        <td class="muted">${c.entry_spot || '…'}</td>
-        <td class="warn">OPEN</td>
-        <td class="muted">${c.source === 'bot' ? 'Auto' : 'Manual'}</td>
+        <td data-label="Market">${c.symbol}</td>
+        <td data-label="Contract"><span class="chip">${c.contract_type}</span></td>
+        <td data-label="Stake">$${Number(c.buy_price).toFixed(2)}</td>
+        <td data-label="Exit Spot" class="muted">${c.entry_spot || '…'}</td>
+        <td data-label="P/L" class="warn">OPEN</td>
+        <td data-label="Time" class="muted">${c.source === 'bot' ? 'Auto' : 'Manual'}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -225,12 +243,12 @@
       const tr = document.createElement('tr');
       const cls = t.profit >= 0 ? 'good' : 'bad';
       tr.innerHTML = `
-        <td>${t.symbol}</td>
-        <td><span class="chip">${t.contract_type}${t.barrier ? ' ' + t.barrier : ''}</span></td>
-        <td>$${t.buy_price.toFixed(2)}</td>
-        <td>${t.exit_spot ?? '—'}</td>
-        <td class="${cls}">${t.profit >= 0 ? '+' : ''}${t.profit.toFixed(2)}</td>
-        <td class="muted">${t.time}</td>
+        <td data-label="Market">${t.symbol}</td>
+        <td data-label="Contract"><span class="chip">${t.contract_type}${t.barrier ? ' ' + t.barrier : ''}</span></td>
+        <td data-label="Stake">$${t.buy_price.toFixed(2)}</td>
+        <td data-label="Exit Spot">${t.exit_spot ?? '—'}</td>
+        <td data-label="P/L" class="${cls}">${t.profit >= 0 ? '+' : ''}${t.profit.toFixed(2)}</td>
+        <td data-label="Time" class="muted">${t.time}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -301,6 +319,7 @@
     ticksReceived = 0;
     renderVitals();
     $('marketChip').textContent = symbol;
+    $('mobileMarket').value = symbol;
     $('quote').textContent = '—';
     $('quoteDelta').textContent = 'Loading ticks…';
     $('tickStatus').textContent = 'subscribing';
@@ -625,6 +644,19 @@
 
   $('market').onchange = (e) => subscribeMarket(e.target.value);
 
+  // Mobile sticky bar: compact market picker kept in sync with the main select
+  const mobileMarket = $('mobileMarket');
+  Array.from($('market').options).forEach((o) => {
+    const opt = document.createElement('option');
+    opt.value = o.value;
+    opt.textContent = o.textContent.replace(/Volatility\s+(\d+)(?:\s*\((1s)\))?\s*Index/i, (m, num, fast) => `VOL ${num}${fast ? ' · 1s' : ''}`);
+    mobileMarket.appendChild(opt);
+  });
+  mobileMarket.onchange = () => {
+    $('market').value = mobileMarket.value;
+    subscribeMarket(mobileMarket.value);
+  };
+
   $('botStrategy').onchange = updateBotStrategyUI;
   ['botStake', 'botMult', 'botMaxLoss', 'botMaxStake', 'botTP', 'botSL', 'botParam', 'botBarrier'].forEach((id) => {
     $(id).onchange = syncRunnerConfig;
@@ -793,27 +825,73 @@
     log(`1-Shot trade: <b>${setup.symbol}</b> ${setup.label} ($${stake.toFixed(2)}).`);
   }
 
+  function edgeCell(edge) {
+    const v = Number(edge) || 0;
+    if (Math.abs(v) < 0.05) return '<span class="muted mono">0.0 pp</span>';
+    return `<span class="mono ${v > 0 ? 'good' : 'bad'}">${v > 0 ? '+' : ''}${v.toFixed(1)} pp</span>`;
+  }
+
+  function updateScanSummary(all, shown) {
+    const meta = scanner.lastScan;
+    const marketsEl = $('scanMarkets');
+    marketsEl.textContent = meta ? `${meta.scanned}/${meta.total}` : '0/10';
+    marketsEl.className = meta ? (meta.failed.length ? 'bad' : 'good') : '';
+    marketsEl.title = meta && meta.failed.length ? `No data: ${meta.failed.join(', ')}` : '';
+    $('scanSetups').textContent = all.length ? `${shown}/${all.length}` : '—';
+    const best = all.reduce((m, s) => Math.max(m, s.score), 0);
+    $('scanBest').textContent = all.length ? `${best}` : '—';
+    $('scanBest').className = best >= 80 ? 'good' : best >= 60 ? 'warn' : '';
+    $('scanLow').textContent = all.length ? `${all.filter((s) => s.riskTier === 'LOW').length}` : '—';
+    $('scanTime').textContent = meta
+      ? meta.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      : '—';
+  }
+
   function renderScanResults(setups) {
     const tbody = $('scanBody');
-    tbody.innerHTML = '';
+    const all = Array.isArray(setups) ? setups : [];
     const hideHigh = $('hideHighRiskChk').checked;
-    const filtered = hideHigh ? setups.filter((s) => s.riskTier !== 'HIGH') : setups;
+    const minScore = Number($('scanMinScore').value) || 0;
+    const filtered = all
+      .filter((s) => !hideHigh || s.riskTier !== 'HIGH')
+      .filter((s) => s.score >= minScore)
+      .sort((a, b) => b.score - a.score);
+
+    updateScanSummary(all, filtered.length);
+    tbody.innerHTML = '';
 
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:16px">No matching setups right now. Try scanning again or uncheck "Safe Setups Only".</td></tr>';
+      const title = all.length ? 'No setups match the filters' : 'No scan data';
+      const hint = all.length
+        ? 'Lower the minimum score or allow higher-risk setups, then rescan.'
+        : 'Run <b>Scan All Markets</b> to rank live setups across 10 Volatility Indices.';
+      tbody.innerHTML = `<tr><td colspan="7" class="scan-empty"><span class="scan-empty__title">${title}</span>${hint}</td></tr>`;
       return;
     }
-    filtered.slice(0, 12).forEach((s) => {
+
+    filtered.slice(0, 12).forEach((s, i) => {
       const tr = document.createElement('tr');
-      const badgeCls = s.score >= 75 ? 'score-badge' : 'score-badge mid';
-      const riskCls = s.riskTier === 'LOW' ? 'good' : s.riskTier === 'MED' ? 'warn' : 'bad';
+      const tier = s.riskTier === 'LOW' ? 'low' : s.riskTier === 'MED' ? 'med' : 'high';
       tr.innerHTML = `
-        <td><b>${s.name}</b> <span class="muted">${s.symbol}</span></td>
-        <td><span class="chip">${s.label}</span> <span class="${riskCls}" style="font-size:10px;font-weight:700">${s.riskTier}</span></td>
-        <td>${s.hitRate}</td>
-        <td class="muted">${s.detail}</td>
-        <td><span class="${badgeCls}">${s.score}/100</span></td>
-        <td style="display:flex;gap:5px">
+        <td data-label="Market" class="scan-mkt">
+          <span class="scan-rank">${String(i + 1).padStart(2, '0')}</span>
+          <span class="scan-mkt__name">
+            <b>${s.name}</b>
+            <span class="scan-sym">${s.symbol}</span>
+          </span>
+        </td>
+        <td data-label="Setup">
+          <span class="chip">${s.label}</span>
+          <span class="tier tier--${tier}">${s.riskTier}</span>
+        </td>
+        <td data-label="Rate / Base" class="mono">${(Number(s.rate) || 0).toFixed(1)}% <span class="muted">/ ${s.baseRate}%</span></td>
+        <td data-label="Edge">${edgeCell(s.edge)}</td>
+        <td data-label="Signal" class="scan-signal">${s.detail}</td>
+        <td data-label="Score" class="scan-score">
+          <span class="score-meter"><i style="width:${Math.max(2, Math.min(100, s.score))}%"></i></span>
+          <b class="score-val">${s.score}</b>
+        </td>
+        <td class="cell-actions">
           <button type="button" class="btn-xs load-btn">Load</button>
           <button type="button" class="btn-xs btnrun trade-btn">1× Buy</button>
         </td>
@@ -825,21 +903,27 @@
   }
 
   $('hideHighRiskChk').onchange = () => renderScanResults(scanner.results);
+  $('scanMinScore').onchange = () => renderScanResults(scanner.results);
 
   async function runMarketScan() {
     if (scanner.scanning) return;
     $('scanBtn').disabled = true;
     $('scanStatus').textContent = 'Scanning…';
+    $('scanSummary').classList.add('is-scanning');
+    $('scanProgress').style.width = '0%';
     try {
-      const setups = await scanner.scanAll((i, total, sym) => {
-        $('scanStatus').textContent = `${i}/${total} ${sym}`;
+      const setups = await scanner.scanAll((done, total, sym) => {
+        $('scanStatus').textContent = `${done}/${total} ${sym}`;
+        $('scanProgress').style.width = `${Math.round((done / total) * 100)}%`;
       });
       renderScanResults(setups);
       $('scanStatus').textContent = `${setups.length} setups`;
     } catch (err) {
+      renderScanResults(scanner.results);
       $('scanStatus').textContent = 'Error';
       log(`Scanner error: ${err.message}`, 'bad');
     } finally {
+      $('scanSummary').classList.remove('is-scanning');
       $('scanBtn').disabled = false;
     }
   }

@@ -12,6 +12,8 @@
     { symbol: 'R_100', name: 'Vol 100' },
   ];
 
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
   function extractDigits(prices, pipSize) {
     const dec = Number.isFinite(pipSize) ? pipSize : 2;
     return prices.map((p) => {
@@ -40,7 +42,9 @@
 
     if (parityStreak >= 3) {
       const targetType = lastEven ? 'DIGITODD' : 'DIGITEVEN';
-      const score = Math.min(98, 52 + parityStreak * 9 + Math.round(Math.abs(evenPct - 50) * 0.6));
+      const rate = lastEven ? oddPct : evenPct;
+      const edge = rate - 50;
+      const score = clamp(Math.round(55 + edge * 1.6 + Math.min(parityStreak, 6) * 2), 20, 96);
       setups.push({
         symbol,
         name,
@@ -49,8 +53,11 @@
         contract_type: targetType,
         barrier: null,
         label: targetType === 'DIGITODD' ? 'ODD (Reversal)' : 'EVEN (Reversal)',
-        hitRate: `${Math.round(lastEven ? oddPct : evenPct)}% (${n}t)`,
-        detail: `${parityStreak}× ${lastEven ? 'EVEN' : 'ODD'} streak`,
+        rate,
+        baseRate: 50,
+        edge,
+        sample: n,
+        detail: `${parityStreak}× ${lastEven ? 'EVEN' : 'ODD'} streak · ${rate.toFixed(1)}% rate`,
         score,
         param: Math.min(6, parityStreak),
         riskTier: 'MED',
@@ -77,7 +84,7 @@
     });
 
     if (bestOU && bestOU.edge >= 2) {
-      const score = Math.min(96, Math.round(55 + bestOU.edge * 2.4));
+      const score = clamp(Math.round(50 + bestOU.edge * 2.6), 20, 96);
       setups.push({
         symbol,
         name,
@@ -86,8 +93,11 @@
         contract_type: bestOU.type,
         barrier: bestOU.barrier,
         label: bestOU.label,
-        hitRate: `${bestOU.pct.toFixed(0)}% vs ${bestOU.base}%`,
-        detail: `+${bestOU.edge.toFixed(1)}% above base`,
+        rate: bestOU.pct,
+        baseRate: bestOU.base,
+        edge: bestOU.edge,
+        sample: n,
+        detail: `${bestOU.pct.toFixed(1)}% vs ${bestOU.base}% base`,
         score,
         param: bestOU.barrier,
         riskTier: 'LOW',
@@ -106,8 +116,11 @@
         contract_type: 'DIGITDIFF',
         barrier: d,
         label: `DIFFERS ${d}`,
-        hitRate: `90% base`,
-        detail: `Triple ${d}${d}${d} detected`,
+        rate: 90,
+        baseRate: 90,
+        edge: 0,
+        sample: n,
+        detail: `Triple ${d}${d}${d} detected · conflicts next tick`,
         score: 92,
         param: d,
         riskTier: 'LOW',
@@ -134,8 +147,11 @@
           contract_type: 'DIGITMATCH',
           barrier: absentDigit,
           label: `MATCHES ${absentDigit}`,
-          hitRate: `10% base`,
-          detail: `Absent ${maxAbsent} ticks`,
+          rate: 10,
+          baseRate: 10,
+          edge: 0,
+          sample: n,
+          detail: `Absent ${maxAbsent} ticks · 10% base`,
           score,
           param: maxAbsent,
           riskTier: 'HIGH',
@@ -153,6 +169,7 @@
       this.scanning = false;
       this.autoTimer = null;
       this.results = [];
+      this.lastScan = null;
     }
 
     async scanAll(onProgress) {
@@ -163,11 +180,12 @@
 
       this.scanning = true;
       const allSetups = [];
+      const failed = [];
 
       try {
         for (let i = 0; i < SCAN_MARKETS.length; i++) {
           const m = SCAN_MARKETS[i];
-          if (onProgress) onProgress(i + 1, SCAN_MARKETS.length, m.symbol);
+          if (onProgress) onProgress(i, SCAN_MARKETS.length, m.symbol);
 
           const reply = await new Promise((resolve) => {
             let done = false;
@@ -200,11 +218,20 @@
             const d = extractDigits(reply.history.prices, reply.pip_size ?? 2);
             const setups = analyzeMarket(m.symbol, m.name, d);
             allSetups.push(...setups);
+          } else {
+            failed.push(m.symbol);
           }
+          if (onProgress) onProgress(i + 1, SCAN_MARKETS.length, m.symbol);
         }
 
         allSetups.sort((a, b) => b.score - a.score);
         this.results = allSetups;
+        this.lastScan = {
+          at: new Date(),
+          total: SCAN_MARKETS.length,
+          scanned: SCAN_MARKETS.length - failed.length,
+          failed,
+        };
         return allSetups;
       } finally {
         this.scanning = false;

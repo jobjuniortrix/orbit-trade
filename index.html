@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Orbit Trade — Deriv Third-Party Trading Terminal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,12 +23,22 @@
         </div>
       </div>
       <div class="righthead">
-        <span class="pill">ENV <b id="envBadge" class="good">PUBLIC</b></span>
-        <span class="pill mono">PING <span id="pingVal">—</span></span>
+        <span class="pill pill--env">ENV <b id="envBadge" class="good">PUBLIC</b></span>
+        <span class="pill pill--ping mono">PING <span id="pingVal">—</span></span>
         <span class="pill"><i class="dot warn" id="dot"></i><span id="connLabel">Connecting…</span></span>
         <button class="btn-primary" id="connectBtn">Connect / Authorize</button>
       </div>
     </header>
+  </div>
+
+  <!-- Sticky mobile market snapshot (visible only on small screens) -->
+  <div class="m-quote" id="mQuote" aria-label="Market snapshot">
+    <select id="mobileMarket" aria-label="Market"></select>
+    <div class="m-quote__feed">
+      <b id="mQuotePrice">—</b>
+      <span id="mQuoteDelta" class="m-quote__delta muted">waiting for tick…</span>
+    </div>
+    <i class="dot warn" id="mQuoteDot" aria-hidden="true"></i>
   </div>
 
     <div class="marquee" aria-label="System status ticker">
@@ -149,30 +159,55 @@
               <div class="eyebrow">Multi-Market Scanner · 100 Ticks / Symbol</div>
               <div class="title">Best Trade Opportunities <span class="chip" id="scanStatus">Ready</span></div>
             </div>
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer">
-                <input type="checkbox" id="hideHighRiskChk" checked /> Safe Setups Only
+            <div class="scan-tools">
+              <label class="scan-opt scan-opt--field">
+                <span>Min score</span>
+                <select id="scanMinScore" aria-label="Minimum score">
+                  <option value="0">Any</option>
+                  <option value="60">60+</option>
+                  <option value="70">70+</option>
+                  <option value="80">80+</option>
+                </select>
               </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer">
-                <input type="checkbox" id="autoScanChk" /> Auto (20s)
+              <label class="scan-opt">
+                <input type="checkbox" id="hideHighRiskChk" checked /> Safe only
+              </label>
+              <label class="scan-opt">
+                <input type="checkbox" id="autoScanChk" /> Auto 20s
               </label>
               <button id="scanBtn" type="button" class="btn-primary">⚡ Scan All Markets</button>
             </div>
           </div>
-          <div class="table-wrap">
-            <table>
+
+          <div class="scan-summary" id="scanSummary" aria-live="polite">
+            <div class="scan-stat"><span>Markets</span><b id="scanMarkets">0/10</b></div>
+            <div class="scan-stat"><span>Setups</span><b id="scanSetups">—</b></div>
+            <div class="scan-stat"><span>Best score</span><b id="scanBest">—</b></div>
+            <div class="scan-stat"><span>Low risk</span><b id="scanLow">—</b></div>
+            <div class="scan-stat"><span>Last scan</span><b id="scanTime">—</b></div>
+          </div>
+          <div class="scan-progress" aria-hidden="true"><i id="scanProgress"></i></div>
+
+          <div class="table-wrap table-wrap--scan">
+            <table class="scan-table">
               <thead>
                 <tr>
                   <th>Market</th>
                   <th>Setup</th>
-                  <th>100-Tick Rate</th>
+                  <th>Rate / Base</th>
+                  <th>Edge (pp)</th>
                   <th>Signal</th>
                   <th>Score</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody id="scanBody">
-                <tr><td colspan="6" class="muted" style="text-align:center;padding:16px">Click <b>Scan All Markets</b> to rank live setups across 10 Volatility Indices.</td></tr>
+                <tr>
+                  <td colspan="7" class="scan-empty">
+                    <span class="scan-empty__title">No scan data</span>
+                    Run <b>Scan All Markets</b> to rank live setups across 10 Volatility Indices by measured edge and sample size.
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>

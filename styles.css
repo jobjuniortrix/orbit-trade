@@ -1,16 +1,17 @@
 :root {
-  --ink: #0a0a0b;
-  --ink-2: #0f1012;
-  --panel: #0d0e10;
-  --panel-2: #141517;
-  --rule: #2a2b2e;
-  --rule-soft: #1c1d20;
-  --bone: #e8e5dd;
-  --dim: #8d8a83;
-  --sig: #ff3b21;
-  --good: #7fe3a0;
-  --bad: #ff5a45;
-  --warn: #f0c05a;
+  --ink: #000000;
+  --ink-2: #0a0b08;
+  --panel: #070806;
+  --panel-2: #10130d;
+  --rule: #28301f;
+  --rule-soft: #171c12;
+  --bone: #F8F5E4;
+  --dim: #9a988b;
+  --sig: #556B2F;
+  --sig-hi: #7c9a46;
+  --good: #16A36A;
+  --bad: #D94B4B;
+  --warn: #d4a64a;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
 }
@@ -102,8 +103,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   color: var(--dim);
 }
 .marquee__track > span b { color: var(--bone); font-weight: 600; }
-.marquee--alert { background: var(--sig); border-color: #c22c16; }
-.marquee--alert .marquee__track > span { color: #1a0602; letter-spacing: 0.3em; font-weight: 700; }
+.marquee--alert { background: var(--sig); border-color: #3f5022; }
+.marquee--alert .marquee__track > span { color: var(--bone); letter-spacing: 0.28em; font-weight: 700; }
 .marquee:hover .marquee__track { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
@@ -126,11 +127,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo {
   width: 38px; height: 38px;
-  border: 1px solid var(--bone);
+  border: 1px solid var(--sig);
   display: grid; place-items: center;
   color: var(--bone);
-  font-size: 17px; line-height: 1;
-  background: transparent;
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 16px; line-height: 1;
+  background: rgba(85, 107, 47, 0.2);
 }
 .brand-title {
   font-family: var(--display);
@@ -318,8 +322,8 @@ html { scroll-behavior: smooth; }
   font-family: var(--mono); font-size: 9.5px; font-weight: 600;
   letter-spacing: 0.12em; text-transform: uppercase;
   border-radius: 0; padding: 3px 7px;
-  background: transparent; color: var(--sig);
-  border: 1px solid rgba(255, 59, 33, 0.45);
+  background: rgba(85, 107, 47, 0.18); color: var(--bone);
+  border: 1px solid var(--sig);
 }
 
 /* Market bar & Chart */

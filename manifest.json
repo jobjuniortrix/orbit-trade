@@ -1,13 +1,13 @@
 {
-  "name": "Orbit Trade — Deriv Terminal",
-  "short_name": "Orbit Trade",
-  "description": "Mobile-first third-party Deriv synthetic indices trading terminal, live scanner, and automated strategy runner.",
+  "name": "Mista Trix Trading Terminal",
+  "short_name": "MT Terminal",
+  "description": "Trade With Precision. Smart tools, disciplined execution, and data-driven Deriv synthetic indices trading.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0a0a0b",
-  "theme_color": "#0a0a0b",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "categories": ["finance", "utilities"],
   "icons": [
     {

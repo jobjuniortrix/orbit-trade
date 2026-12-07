@@ -255,6 +255,7 @@ html { scroll-behavior: smooth; }
   border: 1px solid var(--rule);
   border-radius: 0;
   padding: 16px 18px 18px;
+  contain: layout style;
 }
 .card::before,
 .card::after {
@@ -882,6 +883,10 @@ tr:last-child td { border-bottom: 0; }
   /* Sticky .m-quote already shows market selector + live quote on mobile */
   #sec-market .cardhead { display: none; }
   .chart-wrap { height: 158px; }
+
+  /* 60fps mobile scroll: avoid expensive blur repaints & offscreen marquee work */
+  .m-quote, .mobile-nav { backdrop-filter: none; background: rgba(10, 10, 11, 0.98); }
+  .marquee__track { animation: none; }
 }
 
 /* Quick-stake chips, PWA install button & mobile nav badges */

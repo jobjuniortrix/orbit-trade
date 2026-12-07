@@ -100,48 +100,100 @@
     $('chartHead').setAttribute('cy', last[1].toFixed(1));
   }
 
-  function renderDigits() {
-    const recent = digits.slice(-15);
-    const tape = $('digitTape');
-    tape.innerHTML = '';
-    recent.forEach((d, idx) => {
-      const el = document.createElement('span');
-      el.className = `digit-pill ${d % 2 === 0 ? 'even' : 'odd'}${idx === recent.length - 1 ? ' latest' : ''}`;
-      el.textContent = d;
-      tape.appendChild(el);
-    });
+  // Pre-allocated DOM pools for zero-allocation per-tick rendering
+  const TAPE_LEN = 15;
+  let tapeNodes = [];
+  let distNodes = [];
 
+  function ensureDigitPools() {
+    if (!tapeNodes.length) {
+      const tape = $('digitTape');
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < TAPE_LEN; i++) {
+        const el = document.createElement('span');
+        el.className = 'digit-pill';
+        el.hidden = true;
+        frag.appendChild(el);
+        tapeNodes.push(el);
+      }
+      tape.appendChild(frag);
+    }
+    if (!distNodes.length) {
+      const grid = $('distGrid');
+      const frag = document.createDocumentFragment();
+      for (let d = 0; d < 10; d++) {
+        const col = document.createElement('div');
+        col.className = 'dist-col';
+        const barBg = document.createElement('div');
+        barBg.className = 'dist-bar-bg';
+        const fill = document.createElement('div');
+        fill.className = 'dist-bar-fill';
+        fill.style.height = '8%';
+        barBg.appendChild(fill);
+        const dig = document.createElement('div');
+        dig.className = 'dist-digit';
+        dig.textContent = String(d);
+        const pct = document.createElement('div');
+        pct.className = 'dist-pct';
+        pct.textContent = '0%';
+        col.append(barBg, dig, pct);
+        frag.appendChild(col);
+        distNodes.push({ col, fill, pct });
+      }
+      grid.appendChild(frag);
+    }
+  }
+
+  function computeDigitStats() {
     const counts = Array(10).fill(0);
-    digits.forEach((d) => counts[d]++);
+    let evenCount = 0;
+    for (let i = 0; i < digits.length; i++) {
+      const d = digits[i];
+      counts[d]++;
+      if ((d & 1) === 0) evenCount++;
+    }
+    return { counts, evenCount };
+  }
+
+  function renderDigits(stats = computeDigitStats()) {
+    ensureDigitPools();
+    const recent = digits.slice(-TAPE_LEN);
+    const offset = TAPE_LEN - recent.length;
+    for (let i = 0; i < TAPE_LEN; i++) {
+      const el = tapeNodes[i];
+      if (i < offset) {
+        el.hidden = true;
+      } else {
+        const d = recent[i - offset];
+        el.hidden = false;
+        el.className = `digit-pill ${(d & 1) === 0 ? 'even' : 'odd'}${i === TAPE_LEN - 1 ? ' latest' : ''}`;
+        el.textContent = String(d);
+      }
+    }
+
+    const { counts, evenCount } = stats;
     const total = digits.length || 1;
     const maxC = Math.max(...counts);
     const minC = Math.min(...counts);
 
-    const grid = $('distGrid');
-    grid.innerHTML = '';
-    counts.forEach((c, d) => {
-      const pct = ((c / total) * 100).toFixed(0);
-      const col = document.createElement('div');
-      col.className = `dist-col${c === maxC && total >= 10 ? ' hot' : c === minC && total >= 10 ? ' cold' : ''}`;
-      col.innerHTML = `
-        <div class="dist-bar-bg"><div class="dist-bar-fill" style="height:${Math.max(8, (c / (maxC || 1)) * 100)}%"></div></div>
-        <div class="dist-digit">${d}</div>
-        <div class="dist-pct">${pct}%</div>
-      `;
-      grid.appendChild(col);
-    });
+    for (let d = 0; d < 10; d++) {
+      const c = counts[d];
+      const node = distNodes[d];
+      node.col.className = `dist-col${c === maxC && total >= 10 ? ' hot' : c === minC && total >= 10 ? ' cold' : ''}`;
+      node.fill.style.height = `${Math.max(8, (c / (maxC || 1)) * 100)}%`;
+      node.pct.textContent = `${((c / total) * 100).toFixed(0)}%`;
+    }
 
-    const evenCount = digits.filter((d) => d % 2 === 0).length;
     const evenPct = Math.round((evenCount / total) * 100);
     $('evenPct').textContent = `EVEN ${evenPct}%`;
     $('oddPct').textContent = `ODD ${100 - evenPct}%`;
     $('parityFill').style.width = `${evenPct}%`;
 
     if (digits.length) {
-      const lastEven = digits[digits.length - 1] % 2 === 0;
+      const lastEven = (digits[digits.length - 1] & 1) === 0;
       let streak = 0;
       for (let i = digits.length - 1; i >= 0; i--) {
-        if ((digits[i] % 2 === 0) === lastEven) streak++;
+        if (((digits[i] & 1) === 0) === lastEven) streak++;
         else break;
       }
       $('streakChip').textContent = `Streak: ${streak}× ${lastEven ? 'EVEN' : 'ODD'}`;
@@ -186,7 +238,7 @@
     }
   }
 
-  function renderVitals() {
+  function renderVitals(stats = computeDigitStats()) {
     syncMobileQuote();
     syncMobileBadges();
     $('vMarket').textContent = $('market').value;
@@ -218,12 +270,11 @@
       return;
     }
 
-    const counts = Array(10).fill(0);
-    digits.forEach((d) => counts[d]++);
+    const { counts, evenCount } = stats;
     const hotDigit = counts.indexOf(Math.max(...counts));
     $('vHot').textContent = `${hotDigit} · ${Math.round((counts[hotDigit] / digits.length) * 100)}%`;
 
-    const edge = Math.round((digits.filter((d) => d % 2 === 0).length / digits.length) * 100) - 50;
+    const edge = Math.round((evenCount / digits.length) * 100) - 50;
     $('vEdge').textContent = Math.abs(edge) < 3 ? 'Balanced' : edge > 0 ? `Even +${edge}` : `Odd +${Math.abs(edge)}`;
     $('vEdge').className = Math.abs(edge) < 3 ? 'muted' : edge > 0 ? 'good' : 'warn';
   }
@@ -453,8 +504,9 @@
     $('tickDot').className = 'dot';
     ticksReceived = prices.length;
     renderChart();
-    renderDigits();
-    renderVitals();
+    const dStats = computeDigitStats();
+    renderDigits(dStats);
+    renderVitals(dStats);
   });
 
   client.on('tick', (t) => {
@@ -474,8 +526,9 @@
     $('tickDot').className = 'dot';
     ticksReceived += 1;
     renderChart();
-    renderDigits();
-    renderVitals();
+    const dStats = computeDigitStats();
+    renderDigits(dStats);
+    renderVitals(dStats);
 
     if (runner.active && !runner.pendingContract) {
       const guard = runner.checkGuards(accountBalance);

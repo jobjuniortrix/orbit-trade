@@ -302,6 +302,11 @@
             <div class="prop-box"><div class="muted">Side B Payout</div><div class="prop-val warn" id="propB">—</div></div>
           </div>
 
+          <div class="real-guard" id="realGuardTicket">
+            <input type="checkbox" id="confirmRealTicket" />
+            <label for="confirmRealTicket"><b>Real Account:</b> Confirm live trading with real funds</label>
+          </div>
+
           <div class="buy-pair">
             <button type="button" class="btn-buy-a" id="buyBtnA">Buy EVEN</button>
             <button type="button" class="btn-buy-b" id="buyBtnB">Buy ODD</button>
@@ -431,6 +436,8 @@
       </div>
     </div>
   </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
     <button type="button" class="mobile-nav__btn is-active" data-mview="trade">

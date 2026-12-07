@@ -316,17 +316,34 @@
     });
   }
 
+  let toastTimer = null;
+  function showToast(msg, cls = '') {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = `toast ${cls}`.trim();
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3400);
+  }
+
   function canTradeNow(stake = null) {
     if (!client.authorized) {
-      log('Authorize a Deriv account token before trading.', 'warn');
+      const m = 'Authorize a Deriv account token before trading.';
+      log(m, 'warn');
+      showToast(m, 'warn');
       return false;
     }
     if (isRealAccount && !$('confirmReal').checked) {
-      log('Real account detected: tick "Confirm Real-Account Trading" first.', 'warn');
+      const m = 'Real account: tick "Confirm Real-Account Trading" first.';
+      log(m, 'warn');
+      showToast(m, 'warn');
       return false;
     }
     if (stake !== null && accountBalance !== null && stake > accountBalance) {
-      log(`Insufficient balance: stake $${stake.toFixed(2)} exceeds balance $${accountBalance.toFixed(2)}.`, 'bad');
+      const m = `Insufficient balance: stake $${stake.toFixed(2)} exceeds balance $${accountBalance.toFixed(2)}.`;
+      log(m, 'bad');
+      showToast(m, 'bad');
       return false;
     }
     return true;
@@ -586,7 +603,11 @@
     $('connLabel').textContent = isRealAccount ? 'Real Authorized' : 'Demo Authorized';
     $('connectBtn').textContent = 'Disconnect';
     $('realGuardBox').style.display = isRealAccount ? 'flex' : 'none';
-    if (!isRealAccount) $('confirmReal').checked = false;
+    $('realGuardTicket').style.display = isRealAccount ? 'flex' : 'none';
+    if (!isRealAccount) {
+      $('confirmReal').checked = false;
+      $('confirmRealTicket').checked = false;
+    }
 
     const balStr = accountBalance !== null ? ` · ${accountCurrency} ${accountBalance.toFixed(2)}` : '';
     log(`Authorized <b>${auth.loginid}</b> (${isRealAccount ? 'REAL' : 'DEMO'})${balStr}.`);
@@ -777,12 +798,22 @@
       $('acctType').textContent = 'Public Feed';
       $('connectBtn').textContent = 'Connect / Authorize';
       $('realGuardBox').style.display = 'none';
+      $('realGuardTicket').style.display = 'none';
       log('Disconnected account.', 'warn');
       return;
     }
     $('appIdInput').value = client.appId;
     $('apiModeSelect').value = client.apiMode;
     $('modal').style.display = 'grid';
+  };
+
+  $('confirmReal').onchange = () => {
+    $('confirmRealTicket').checked = $('confirmReal').checked;
+    if ($('confirmReal').checked) showToast('Real-account trading enabled.', 'warn');
+  };
+  $('confirmRealTicket').onchange = () => {
+    $('confirmReal').checked = $('confirmRealTicket').checked;
+    if ($('confirmRealTicket').checked) showToast('Real-account trading enabled.', 'warn');
   };
 
   $('authBtn').onclick = async () => {

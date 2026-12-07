@@ -845,6 +845,7 @@
     document.querySelectorAll('.mobile-nav__btn').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.mview === view);
     });
+    if (typeof updateScrollProgress === 'function') requestAnimationFrame(updateScrollProgress);
   }
 
   document.querySelectorAll('.mobile-nav__btn').forEach((btn) => {
@@ -1022,19 +1023,64 @@
     }
   };
 
+  // Scroll experience: GPU progress rail, active subnav centering & subtle card reveals
+  const progressEl = $('scrollProgress');
+  let scrollTicking = false;
+  function updateScrollProgress() {
+    scrollTicking = false;
+    if (!progressEl) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }
+  window.addEventListener('scroll', () => {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      requestAnimationFrame(updateScrollProgress);
+    }
+  }, { passive: true });
+  updateScrollProgress();
+
   // Section nav: highlight the section currently in view
   const navLinks = Array.from(document.querySelectorAll('.subnav__link'));
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        navLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === `#${entry.target.id}`));
+        navLinks.forEach((a) => {
+          const active = a.getAttribute('href') === `#${entry.target.id}`;
+          a.classList.toggle('is-active', active);
+          if (active && window.innerWidth > 768) {
+            a.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+          }
+        });
       });
     }, { rootMargin: '-58px 0px -65% 0px', threshold: 0 });
     navLinks.forEach((a) => {
       const el = document.querySelector(a.getAttribute('href'));
       if (el) observer.observe(el);
     });
+
+    // Desktop scroll-triggered card reveals (mobile uses instant tab transitions)
+    if (window.innerWidth > 768 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const cards = Array.from(document.querySelectorAll('.card'));
+      cards.forEach((c) => {
+        if (c.getBoundingClientRect().top > window.innerHeight * 0.95) {
+          c.classList.add('is-reveal-pending');
+        }
+      });
+      const revealObs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.remove('is-reveal-pending');
+          entry.target.classList.add('is-revealed');
+          revealObs.unobserve(entry.target);
+        });
+      }, { threshold: 0.06 });
+      cards.forEach((c) => {
+        if (c.classList.contains('is-reveal-pending')) revealObs.observe(c);
+      });
+    }
   }
 
   // Boot: check OAuth callback tokens first

@@ -1,11 +1,11 @@
 (function () {
   class DerivClient {
     constructor() {
-      const DEFAULT_APP_ID = '35ak5iB1VFangzxiQ9isz';
+      const DEFAULT_APP_ID = '35akjVnfuYnnZ5IRurb1F';
       this.ws = null;
       try {
         const savedId = localStorage.getItem('orbit_app_id');
-        this.appId = savedId && savedId !== '1089' ? savedId : DEFAULT_APP_ID;
+        this.appId = savedId && savedId !== '1089' && savedId !== '35ak5iB1VFangzxiQ9isz' ? savedId : DEFAULT_APP_ID;
         this.apiMode = localStorage.getItem('orbit_api_mode') || 'options_v1';
       } catch {
         this.appId = DEFAULT_APP_ID;
@@ -37,7 +37,7 @@
     }
 
     setAppId(appId) {
-      const clean = String(appId || '').trim() || '35ak5iB1VFangzxiQ9isz';
+      const clean = String(appId || '').trim() || '35akjVnfuYnnZ5IRurb1F';
       this.appId = clean;
       try { localStorage.setItem('orbit_app_id', clean); } catch {}
     }

@@ -59,5 +59,6 @@ Dashboard/
 
 * **Brand:** Mista Trix Trading Terminal (`MT Terminal`)
 * **Owner:** Job Junior Kimanthi (Mista Trix)
+* **WhatsApp Support:** [+254 714 929 896](https://wa.me/254714929896) (`0714929896`)
 * **License:** Proprietary — All Rights Reserved ([LICENSE](LICENSE))
 * **Risk Notice:** Trading synthetic indices carries risk of loss. Always verify strategies on a **Demo** account first.

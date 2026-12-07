@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mista-trix-v2';
+const CACHE_VERSION = 'mista-trix-v3';
 const APP_SHELL = [
   './',
   './index.html',

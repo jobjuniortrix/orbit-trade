@@ -998,6 +998,26 @@ tr:last-child td { border-bottom: 0; }
 .toast.bad { border-color: var(--bad); color: var(--bad); }
 .toast.good { border-color: var(--good); color: var(--good); }
 
+.partner-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--sig);
+  background: rgba(85, 107, 47, 0.16);
+  color: var(--bone);
+  text-decoration: none;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.partner-cta:hover { background: var(--sig); color: var(--bone); border-color: var(--sig); }
+
 @media (max-width: 400px) {
   .title { font-size: 16px; }
   .quote-big { font-size: 16px; }

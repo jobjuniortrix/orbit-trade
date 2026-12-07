@@ -42,6 +42,8 @@ Dashboard/
 
 ## Connecting Your Deriv Account
 
+* **New to Deriv?** [Open a Free Deriv Account](https://t.deriv.link?t=RLXNMFC37VED) to get started with Demo or Real synthetic indices trading.
+
 ### Method A: API Token (Instant)
 1. Create a token at `app.deriv.com/account/api-token` with **Read** and **Trade** scopes.
 2. Open **04 Account → Session & Journal**, paste your token, and tap **Authorize** (leave **Account ID** blank to auto-discover, or switch **API Endpoint** to **Legacy WebSocket v3** in **Connect / Authorize** if using a legacy token).

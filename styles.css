@@ -269,7 +269,6 @@ html { scroll-behavior: smooth; }
   border: 1px solid var(--rule);
   border-radius: 0;
   padding: 16px 18px 18px;
-  contain: layout style;
   transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .card.is-reveal-pending { opacity: 0; transform: translateY(14px); }
@@ -888,9 +887,10 @@ tr:last-child td { border-bottom: 0; }
   }
   .mobile-nav__btn.is-active .mobile-nav__num { opacity: 1; color: var(--sig); }
 
-  /* Prevent horizontal overflow without creating a nested vertical scroll container */
-  html { overflow-x: clip; }
-  body { overflow-x: clip; max-width: 100%; }
+  /* Keep root html/body as pure native scrollers; clip horizontal overflow inside .app only */
+  .app { overflow-x: clip; }
+  .chart-wrap, .chart-wrap svg, .card { touch-action: pan-y; }
+  .scroll-progress { display: none; }
 
   .app, .grid, .card, .field, .prop-box, .buy-pair > button, .stake-chip, .mobile-nav__btn {
     min-width: 0;

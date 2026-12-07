@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'orbit-trade-v5';
+const CACHE_VERSION = 'orbit-trade-v6';
 const APP_SHELL = [
   './',
   './index.html',

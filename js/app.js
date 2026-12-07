@@ -1023,23 +1023,25 @@
     }
   };
 
-  // Scroll experience: GPU progress rail, active subnav centering & subtle card reveals
+  // Scroll experience: GPU progress rail (desktop only so mobile touch-fling stays 100% native)
   const progressEl = $('scrollProgress');
   let scrollTicking = false;
   function updateScrollProgress() {
     scrollTicking = false;
-    if (!progressEl) return;
+    if (!progressEl || window.innerWidth <= 768) return;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
     progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
   }
-  window.addEventListener('scroll', () => {
-    if (!scrollTicking) {
-      scrollTicking = true;
-      requestAnimationFrame(updateScrollProgress);
-    }
-  }, { passive: true });
-  updateScrollProgress();
+  if (window.innerWidth > 768) {
+    window.addEventListener('scroll', () => {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        requestAnimationFrame(updateScrollProgress);
+      }
+    }, { passive: true });
+    updateScrollProgress();
+  }
 
   // Section nav: highlight the section currently in view
   const navLinks = Array.from(document.querySelectorAll('.subnav__link'));

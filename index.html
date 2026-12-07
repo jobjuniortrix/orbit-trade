@@ -4,6 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Orbit Trade — Deriv Third-Party Trading Terminal</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0a0a0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Orbit Trade" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -26,6 +32,7 @@
         <span class="pill pill--env">ENV <b id="envBadge" class="good">PUBLIC</b></span>
         <span class="pill pill--ping mono">PING <span id="pingVal">—</span></span>
         <span class="pill"><i class="dot warn" id="dot"></i><span id="connLabel">Connecting…</span></span>
+        <button type="button" id="installBtn" class="btn-install" hidden>Install App</button>
         <button class="btn-primary" id="connectBtn">Connect / Authorize</button>
       </div>
     </header>
@@ -263,7 +270,10 @@
           </div>
 
           <div class="form-grid">
-            <div class="field"><label>Stake (USD)</label><input id="manStake" type="number" min="0.35" step="0.01" value="1.00" /></div>
+            <div class="field">
+              <label>Stake (USD)</label>
+              <input id="manStake" type="number" min="0.35" step="0.01" value="1.00" />
+            </div>
             <div class="field" id="barrierField" style="display:none"><label>Digit / Barrier (0–9)</label><input id="manBarrier" type="number" min="0" max="9" step="1" value="0" /></div>
             <div class="field"><label>Duration</label><input id="manDur" type="number" min="1" step="1" value="1" /></div>
             <div class="field">
@@ -274,6 +284,14 @@
                 <option value="m">Minutes</option>
               </select>
             </div>
+          </div>
+
+          <div class="stake-chips" role="group" aria-label="Quick stake presets">
+            <button type="button" class="stake-chip" data-stake="0.35">$0.35</button>
+            <button type="button" class="stake-chip" data-stake="0.50">$0.50</button>
+            <button type="button" class="stake-chip is-active" data-stake="1.00">$1.00</button>
+            <button type="button" class="stake-chip" data-stake="2.00">$2.00</button>
+            <button type="button" class="stake-chip" data-stake="5.00">$5.00</button>
           </div>
 
           <div class="proposal-strip">
@@ -421,10 +439,12 @@
       <span>Scanner</span>
     </button>
     <button type="button" class="mobile-nav__btn" data-mview="bot">
+      <i class="m-nav-badge" id="mBotBadge" hidden></i>
       <span class="mobile-nav__num">03</span>
       <span>Auto-Bot</span>
     </button>
     <button type="button" class="mobile-nav__btn" data-mview="account">
+      <span class="m-nav-count" id="mOpenBadge" hidden>0</span>
       <span class="mobile-nav__num">04</span>
       <span>Account</span>
     </button>

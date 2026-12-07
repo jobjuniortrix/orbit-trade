@@ -176,8 +176,19 @@
     $('mQuoteDelta').className = `m-quote__delta ${diff >= 0 ? 'good' : 'bad'}`;
   }
 
+  function syncMobileBadges() {
+    const botBadge = $('mBotBadge');
+    if (botBadge) botBadge.hidden = !runner.active;
+    const openBadge = $('mOpenBadge');
+    if (openBadge) {
+      openBadge.textContent = String(openContracts.size);
+      openBadge.hidden = openContracts.size === 0;
+    }
+  }
+
   function renderVitals() {
     syncMobileQuote();
+    syncMobileBadges();
     $('vMarket').textContent = $('market').value;
     $('vTicks').textContent = ticksReceived.toLocaleString();
     $('vOpen').textContent = String(openContracts.size);
@@ -633,14 +644,32 @@
   $('buyBtnA').onclick = () => {
     const p = getManualParams('a');
     if (!canTradeNow(p.amount)) return;
+    navigator.vibrate?.(12);
     client.buyContract(p, { source: 'manual', contract_type: p.contract_type, barrier: p.barrier, symbol: p.symbol });
   };
 
   $('buyBtnB').onclick = () => {
     const p = getManualParams('b');
     if (!canTradeNow(p.amount)) return;
+    navigator.vibrate?.(12);
     client.buyContract(p, { source: 'manual', contract_type: p.contract_type, barrier: p.barrier, symbol: p.symbol });
   };
+
+  // Quick-stake chips for 1-tap mobile sizing
+  const stakeChips = Array.from(document.querySelectorAll('.stake-chip'));
+  function syncStakeChips() {
+    const cur = Number($('manStake').value).toFixed(2);
+    stakeChips.forEach((c) => c.classList.toggle('is-active', Number(c.dataset.stake).toFixed(2) === cur));
+  }
+  stakeChips.forEach((chip) => {
+    chip.onclick = () => {
+      $('manStake').value = chip.dataset.stake;
+      syncStakeChips();
+      refreshProposals();
+      navigator.vibrate?.(8);
+    };
+  });
+  $('manStake').addEventListener('input', syncStakeChips);
 
   $('market').onchange = (e) => subscribeMarket(e.target.value);
 
@@ -667,6 +696,8 @@
     if (runner.active) return;
     syncRunnerConfig();
     runner.start();
+    syncMobileBadges();
+    navigator.vibrate?.(15);
     $('botStatus').textContent = 'Running';
     $('botStatus').style.color = 'var(--good)';
     $('botNextStake').textContent = `$${runner.currentStake.toFixed(2)}`;
@@ -676,6 +707,7 @@
 
   $('stopBtn').onclick = () => {
     runner.stop();
+    syncMobileBadges();
     $('botStatus').textContent = 'Idle';
     $('botStatus').style.color = '';
     log('Auto-Bot stopped.', 'warn');
@@ -967,9 +999,38 @@
     client.authorize(oauthAccounts[0].token);
   }
 
+  // PWA: Service Worker registration & Add-to-Home-Screen prompt
+  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  let deferredInstallPrompt = null;
+  const installBtn = $('installBtn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) installBtn.hidden = false;
+  });
+  if (installBtn) {
+    installBtn.onclick = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.hidden = true;
+    };
+  }
+  window.addEventListener('appinstalled', () => {
+    if (installBtn) installBtn.hidden = true;
+    log('Orbit Trade installed as a mobile/desktop app.');
+  });
+
   $('acctIdRow').style.display = client.apiMode === 'options_v1' ? 'block' : 'none';
   setMobileView('trade');
   setActiveTab('evenodd');
+  syncStakeChips();
   updateBotStrategyUI();
   renderStats();
   renderVitals();

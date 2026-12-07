@@ -855,6 +855,68 @@ tr:last-child td { border-bottom: 0; }
     box-shadow: inset 0 3px 0 var(--sig);
   }
   .mobile-nav__btn.is-active .mobile-nav__num { opacity: 1; color: var(--sig); }
+
+  /* Guard against accidental pull-to-refresh during live sessions */
+  body { overscroll-behavior-y: contain; }
+
+  /* Sticky .m-quote already shows market selector + live quote on mobile */
+  #sec-market .cardhead { display: none; }
+  .chart-wrap { height: 158px; }
+}
+
+/* Quick-stake chips, PWA install button & mobile nav badges */
+.btn-install {
+  border: 1px solid var(--good);
+  color: var(--good);
+  background: rgba(127, 227, 160, 0.08);
+  padding: 6px 10px;
+  font-size: 10px;
+}
+.btn-install:hover:not(:disabled) { background: var(--good); color: var(--ink); border-color: var(--good); }
+
+.stake-chips {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.stake-chip {
+  padding: 6px 4px;
+  font-size: 10.5px;
+  min-height: 34px;
+  border: 1px solid var(--rule);
+  color: var(--dim);
+  background: var(--ink-2);
+}
+.stake-chip.is-active {
+  border-color: var(--bone);
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.mobile-nav__btn { position: relative; }
+.m-nav-badge {
+  position: absolute;
+  top: 7px;
+  right: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 8px rgba(127, 227, 160, 0.85);
+}
+.m-nav-count {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 16px;
+  font-weight: 700;
+  background: var(--sig);
+  color: #fff;
 }
 
 @media (max-width: 400px) {
